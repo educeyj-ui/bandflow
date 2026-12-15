@@ -3505,6 +3505,16 @@ function bfVxSeccionesDe(content){
   L.forEach(line=>{
     const h=!/\[/.test(line)&&typeof bfeHeading==='function'?bfeHeading(line):null;
     if(h&&!h.rest.trim()){cur={name:h.name.trim(),lines:[]};secs.push(cur);}
+    else if(h&&!/\[/.test(line)){
+      // «VERSO 1    El Dios que…»: la etiqueta al inicio del renglón abre la sección; se quita la etiqueta
+      // y se recorta igual el renglón de acordes de arriba para que cada acorde siga sobre su sílaba
+      const rt=h.rest.trim(),pos=line.indexOf(rt,line.search(/\S/)+h.name.trim().length);
+      const ult=cur.lines[cur.lines.length-1];
+      const ac=ult!==undefined&&bfVxSoloAc(ult)?cur.lines.pop():null;
+      cur={name:h.name.trim(),lines:[]};secs.push(cur);
+      if(ac!==null) cur.lines.push(pos>0&&!ac.slice(0,pos).trim()?ac.slice(pos):ac.trimStart());
+      cur.lines.push(pos>0?line.slice(pos):rt);
+    }
     else cur.lines.push(line);
   });
   return secs;
@@ -3517,8 +3527,9 @@ function bfVxEstructura(secs){
 
 /* renglón de acordes (sin corchetes) + el renglón de letra que va debajo: una sola pieza alineada a la izquierda,
    para que cada acorde siga cayendo sobre su sílaba aunque la pieza se centre o se acomode en fila */
+function bfVxSoloAc(l){if(!l.trim()||/\[/.test(l)) return false;try{return !!bfTransposeTokens(l,0);}catch(e){return false;}}
 function bfVxLineas(lines){
-  const soloAc=l=>{if(!l.trim()||/\[/.test(l)) return false;try{return !!bfTransposeTokens(l,0);}catch(e){return false;}};
+  const soloAc=bfVxSoloAc;
   let h='';
   for(let i=0;i<lines.length;i++){
     const l=lines[i],sig=lines[i+1];
