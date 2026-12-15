@@ -926,6 +926,11 @@ html.bf-pj-lock,html.bf-pj-lock body{overflow:hidden!important}
 #bf-live-sheet.bf-vx .bf-secnav .vx-chip-esp{border-style:dashed!important}
 #bf-live-sheet.bf-vx .bf-secnav .vx-mov,#bf-live-sheet.bf-vx .bf-secnav .vx-del{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;margin:0 2px;cursor:pointer;font-size:14px;background:rgba(255,255,255,.1);color:#e5e7eb}
 #bf-live-sheet.bf-vx .bf-secnav .vx-del{background:rgba(248,113,113,.22);color:#fecaca}
+#bf-live-sheet.bf-vx .bf-secnav button[data-i]{cursor:pointer;transition:transform .15s,filter .15s}
+#bf-live-sheet.bf-vx .bf-secnav button[data-i]:hover{filter:brightness(1.35);transform:translateY(-1px)}
+#bf-live-sheet.bf-vx .song-line.bf-vx-par{display:flex!important;flex-direction:column!important;align-items:flex-start!important;flex-wrap:nowrap!important;width:max-content!important;max-width:none!important;text-align:left}
+#bf-live-sheet.bf-vx .bf-vx-par>.song-line{margin:0!important;justify-content:flex-start!important;width:max-content!important;max-width:none!important;min-height:0}
+#bf-live-sheet.bf-vx .bf-vx-par .lyric-text,#bf-live-sheet.bf-vx .bf-vx-par .chord-mark{white-space:pre!important;text-align:left;font-size:calc(var(--fs,18px) * var(--vxk,1))!important}
 .bf-vx-menu{position:fixed;z-index:99999;width:min(520px,calc(100vw - 24px));box-sizing:border-box;background:#0f1522;border:1px solid #243049;border-radius:18px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);font-family:Inter,system-ui,sans-serif;color:#e5e7eb}
 .bf-vx-menu b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#94a3b8;margin:6px 0 8px}
 .bf-vx-menu .op{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
@@ -3509,6 +3514,21 @@ function bfVxEstructura(secs){
   if(e&&e.length) return e;
   return secs.filter(x=>x.name!==null).map(x=>({n:x.name}));
 }
+
+/* renglón de acordes (sin corchetes) + el renglón de letra que va debajo: una sola pieza alineada a la izquierda,
+   para que cada acorde siga cayendo sobre su sílaba aunque la pieza se centre o se acomode en fila */
+function bfVxLineas(lines){
+  const soloAc=l=>{if(!l.trim()||/\[/.test(l)) return false;try{return !!bfTransposeTokens(l,0);}catch(e){return false;}};
+  let h='';
+  for(let i=0;i<lines.length;i++){
+    const l=lines[i],sig=lines[i+1];
+    if(soloAc(l)&&sig!==undefined&&sig.trim()&&!/\[/.test(sig)&&!soloAc(sig)){
+      h+='<div class="song-line bf-vx-par">'+bfLiveLine(l)+bfLiveLine(sig)+'</div>';i++;continue;
+    }
+    h+=bfLiveLine(l);
+  }
+  return h;
+}
 function bfLiveSheetHTML(content){
   const secs=bfVxSeccionesDe(content);
   const has=x=>x.lines.some(l=>l.trim());
@@ -3517,7 +3537,7 @@ function bfLiveSheetHTML(content){
   bfVxUnicas=[];secs.forEach(x=>{if(x.name!==null&&has(x)&&!bfVxUnicas.some(u=>bfeNorm(u)===bfeNorm(x.name))) bfVxUnicas.push(x.name);});
   let html='';
   const libre=trim(secs[0].lines);
-  if(libre.length) html+='<div class="bf-vx-libre"><div class="bf-vx-b">'+libre.map(bfLiveLine).join('')+'</div></div>';
+  if(libre.length) html+='<div class="bf-vx-libre"><div class="bf-vx-b">'+bfVxLineas(libre)+'</div></div>';
   const vistos=new Set();
   bfVxEstructura(secs).forEach(it=>{
     if(it&&it.e){
@@ -3530,7 +3550,7 @@ function bfLiveSheetHTML(content){
     const k=bfeNorm(it.n),rep=vistos.has(k);vistos.add(k);
     const inf=bfeInfo(it.n);
     const lines=src?trim(src.lines):[];
-    html+=`<div class="bf-lsec${rep?' is-rep':''}" style="--sc:${inf.c}"><div class="bf-lsec-h"><span class="bf-lsec-em" aria-hidden="true">${inf.em}</span><span class="bf-lsec-n">${bfEsc(it.n)}</span>${rep?'<span class="bf-lsec-rep">↻ se repite</span>':''}</div><div class="bf-vx-b">${lines.length?lines.map(bfLiveLine).join(''):'<div class="song-line"><div class="lyric-text">'+bfEsc(it.n)+'</div></div>'}</div></div>`;
+    html+=`<div class="bf-lsec${rep?' is-rep':''}" style="--sc:${inf.c}"><div class="bf-lsec-h"><span class="bf-lsec-em" aria-hidden="true">${inf.em}</span><span class="bf-lsec-n">${bfEsc(it.n)}</span>${rep?'<span class="bf-lsec-rep">↻ se repite</span>':''}</div><div class="bf-vx-b">${lines.length?bfVxLineas(lines):'<div class="song-line"><div class="lyric-text">'+bfEsc(it.n)+'</div></div>'}</div></div>`;
   });
   return html+'<div class="bf-vx-fin"></div>';
 }
@@ -3538,6 +3558,11 @@ function bfVxTop(el,sh){return el.getBoundingClientRect().top-sh.getBoundingClie
 function bfVxMedir(){
   const sh=document.getElementById('bf-live-sheet');if(!sh||!sh.classList.contains('bf-vx')) return;
   sh.classList.toggle('vx-ancho',sh.clientWidth>=820);
+  // un par acordes + letra que no cabe se reduce entero (misma escala para ambos: siguen alineados)
+  sh.querySelectorAll('.bf-vx-par').forEach(q=>{q.style.removeProperty('--vxk');
+    const b=q.closest('.bf-vx-b');if(!b) return;const cs=getComputedStyle(b);
+    const disp=b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-24,w=q.scrollWidth;
+    if(w>disp&&disp>0) q.style.setProperty('--vxk',Math.max(.5,disp/w).toFixed(3));});
   // la primera frase de cada fila no lleva separador
   sh.querySelectorAll('.bf-vx-b').forEach(b=>{let y=null;b.querySelectorAll(':scope>.song-line').forEach(l=>l.classList.remove('vx-ini'));
     b.querySelectorAll(':scope>.song-line').forEach(l=>{const t=l.offsetTop;if(y===null||Math.abs(t-y)>4){l.classList.add('vx-ini');y=t;}});});
@@ -3579,7 +3604,11 @@ function bfVxIr(i){
   const sh=document.getElementById('bf-live-sheet'),x=sh&&sh.querySelectorAll('.bf-lsec')[i];if(!x) return;
   const nav=sh.querySelector('.bf-secnav'),k=sh.clientHeight*.35;
   // que la sección caiga justo en el punto de foco (ver bfSecNavSync)
-  const D=bfVxTop(x,sh)-(nav?nav.offsetHeight:0)-30+6;
+  // en pantalla ancha cuenta la sección; en celular su primer renglón (el foco va por renglón)
+  const l=sh.classList.contains('vx-ancho')?null:x.querySelector('.bf-vx-b>.song-line');
+  const y=l?bfVxTop(l,sh)+l.offsetHeight/2:bfVxTop(x,sh)+6;
+  const D=y-(nav?nav.offsetHeight:0)-30;
+  bfVxCeder(1400);
   sh.scrollTo({top:Math.max(0,D/2<=k?D/2:D-k),behavior:'smooth'});
   setTimeout(bfSecNavSync,900);
 }
@@ -3645,6 +3674,61 @@ function bfSecNavSync(){
   const on=act?[...sh.querySelectorAll('.bf-lsec')].indexOf(act):-1;
   nav.querySelectorAll('button[data-i]').forEach(b=>{const a=+b.dataset.i===on;if(b.classList.contains('on')!==a){b.classList.toggle('on',a);b.setAttribute('aria-current',a?'true':'false');if(a){const l=b.offsetLeft-nav.offsetLeft,r=l+b.offsetWidth;if(l<nav.scrollLeft) nav.scrollLeft=l-8;else if(r>nav.scrollLeft+nav.clientWidth) nav.scrollLeft=r-nav.clientWidth+8;}}});
 }
+
+/* desplazamiento automático que cede el paso: mientras tocas, arrastras, usas la rueda o eliges una sección,
+   el avance se detiene un momento y luego sigue desde donde dejaste la hoja */
+let bfVxPausa=0;
+function bfVxCeder(ms){bfVxPausa=Math.max(bfVxPausa,Date.now()+(ms||900));}
+function bfUpdateScrollSpeed(){
+  bfSpeedUi();
+  if(!bfIsScrolling) return;
+  clearInterval(bfScrollInterval);
+  const speed=parseInt(document.getElementById('bf-scroll-speed').value);
+  const c=document.getElementById('bf-live-sheet');
+  bfScrollInterval=setInterval(()=>{
+    if(Date.now()<bfVxPausa) return;
+    if(c.scrollTop+c.clientHeight>=c.scrollHeight-2){bfToggleScroll();return;}
+    c.scrollTop+=1;
+  },1000/(8*speed));
+}
+(function(){
+  const sh=document.getElementById('bf-live-sheet');if(!sh) return;
+  let toca=false;
+  sh.addEventListener('wheel',()=>bfVxCeder(900),{passive:true});
+  sh.addEventListener('touchstart',()=>{toca=true;bfVxCeder(60000);},{passive:true});
+  sh.addEventListener('touchmove',()=>{if(toca) bfVxCeder(60000);},{passive:true});
+  const suelta=()=>{if(toca){toca=false;bfVxPausa=Date.now()+1200;}};
+  sh.addEventListener('touchend',suelta,{passive:true});sh.addEventListener('touchcancel',suelta,{passive:true});
+  sh.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse') bfVxCeder(1200);});
+  sh.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&e.buttons) bfVxCeder(1200);});
+  document.addEventListener('keydown',e=>{if(/^(Page(Up|Down)|Home|End)$/.test(e.key)) bfVxCeder(900);});
+  // con el cursor sobre la barra de secciones, el avance se detiene para poder elegir con calma
+  let sobre=false;
+  sh.addEventListener('mouseover',e=>{if(e.target.closest&&e.target.closest('.bf-secnav')){sobre=true;bfVxCeder(600000);}});
+  sh.addEventListener('mouseout',e=>{if(sobre&&e.target.closest&&e.target.closest('.bf-secnav')&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.bf-secnav'))){sobre=false;bfVxPausa=Date.now()+500;}});
+})();
+
+/* flechas del teclado: ← ↑ sección anterior, → ↓ sección siguiente (en el modo en vivo) */
+let bfVxObj=null;
+function bfVxActual(){
+  if(bfVxObj&&Date.now()-bfVxObj.t<1500) return bfVxObj.i;
+  const sh=document.getElementById('bf-live-sheet'),b=sh&&sh.querySelector('.bf-secnav button.on[data-i]');
+  return b?+b.dataset.i:-1;
+}
+document.addEventListener('keydown',e=>{
+  if(!/^Arrow(Up|Down|Left|Right)$/.test(e.key)||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey) return;
+  const live=document.getElementById('bf-sec-live');
+  if(!live||live.classList.contains('bf-hidden')) return;
+  const tg=e.target;if(tg&&tg.closest&&tg.closest('input,textarea,select,[contenteditable]')) return;
+  if(document.querySelector('.bf-modal-overlay:not(.bf-hidden)')||document.getElementById('bf-vx-menu')) return;
+  const sh=document.getElementById('bf-live-sheet');if(!sh) return;
+  const n=sh.querySelectorAll('.bf-lsec').length;if(!n) return;
+  e.preventDefault();
+  const d=/Up|Left/.test(e.key)?-1:1,i=Math.max(0,Math.min(n-1,bfVxActual()+d));
+  bfVxObj={i,t:Date.now()};bfVxIr(i);
+  const b=sh.querySelector(`.bf-secnav button[data-i="${i}"]`);
+  if(b){sh.querySelectorAll('.bf-secnav button[data-i]').forEach(x=>{x.classList.toggle('on',x===b);});const nav=b.parentNode,l=b.offsetLeft-nav.offsetLeft,r=l+b.offsetWidth;if(l<nav.scrollLeft) nav.scrollLeft=l-8;else if(r>nav.scrollLeft+nav.clientWidth) nav.scrollLeft=r-nav.clientWidth+8;}
+});
 (function(){
   // al cambiar el tamaño de letra las filas se reacomodan: volver a marcar el inicio de cada fila
   if(typeof bfFsApply==='function'){const o=bfFsApply;bfFsApply=function(){const r=o.apply(this,arguments);requestAnimationFrame(()=>{bfVxMedir();bfSecNavSync();});return r;};}
