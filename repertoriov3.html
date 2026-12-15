@@ -931,6 +931,7 @@ html.bf-pj-lock,html.bf-pj-lock body{overflow:hidden!important}
 #bf-live-sheet.bf-vx .song-line.bf-vx-par{display:flex!important;flex-direction:column!important;align-items:flex-start!important;flex-wrap:nowrap!important;width:max-content!important;max-width:none!important;text-align:left}
 #bf-live-sheet.bf-vx .bf-vx-par>.song-line{margin:0!important;justify-content:flex-start!important;width:max-content!important;max-width:none!important;min-height:0}
 #bf-live-sheet.bf-vx .bf-vx-par .lyric-text,#bf-live-sheet.bf-vx .bf-vx-par .chord-mark{white-space:pre!important;text-align:left;font-size:calc(var(--fs,18px) * var(--vxk,1))!important}
+#bf-live-sheet.bf-vx .bf-vx-vacio{height:calc(var(--fs,18px) * 1.1)}
 /* como en el editor: un renglón por fila, alineados a la izquierda entre sí y el bloque centrado en la píldora */
 #bf-live-sheet.bf-vx .bf-vx-b,#bf-live-sheet.bf-vx.vx-ancho .bf-vx-b{display:grid!important;grid-template-columns:minmax(0,max-content);justify-content:center;justify-items:start;text-align:left}
 #bf-live-sheet.bf-vx .bf-vx-b>.song-line,#bf-live-sheet.bf-vx.vx-ancho .bf-vx-b>.song-line{justify-content:flex-start!important;margin:0 0 6px!important;padding:0!important;border:0!important;flex:none!important}
@@ -950,6 +951,10 @@ html.bf-pj-lock,html.bf-pj-lock body{overflow:hidden!important}
 #bandflow-root .bfe-namem{position:absolute;left:0;top:calc(100% + 4px);z-index:40;width:min(340px,86vw);padding:8px;border-radius:14px;background:#12151b;border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px rgba(0,0,0,.6);display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #bandflow-root .bfe-namem button{display:flex;align-items:center;gap:8px;border:0;border-left:3px solid var(--sc,#64748b);background:transparent;color:#e5e7eb;font:600 13px Inter,system-ui,sans-serif;padding:8px 9px;border-radius:9px;cursor:pointer;text-align:left}
 #bandflow-root .bfe-namem button:hover,#bandflow-root .bfe-namem button.sel{background:rgba(255,255,255,.08)}
+#bandflow-root .bfe-vrow{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:4px 4px 4px 9px;border-left:3px solid var(--sc);border-radius:9px;flex-wrap:wrap}
+#bandflow-root .bfe-vrow-t{display:flex;align-items:center;gap:8px;color:#e5e7eb;font:600 13px Inter,system-ui,sans-serif;margin-right:4px}
+#bandflow-root .bfe-vrow .bfe-vn{flex:none;width:28px;height:28px;justify-content:center;padding:0!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:8px!important;background:rgba(255,255,255,.04)!important;color:#e5e7eb;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center}
+#bandflow-root .bfe-vrow .bfe-vn:hover,#bandflow-root .bfe-vrow .bfe-vn.sel{background:color-mix(in srgb,var(--sc) 35%,transparent)!important;border-color:var(--sc)!important}
 #bandflow-root .bfe-namem .otra{grid-column:1/-1;border-left-color:transparent;color:#94a3b8}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -3045,7 +3050,7 @@ function bfeCutMenu(btn,si,li){
   const x=bfeSong.secs[si];
   const m=document.createElement('div');m.className='bfe-cutm';m.setAttribute('role','menu');
   m.innerHTML='<div class="bfe-cutm-h">'+(li===0&&!x.name?'Esta sección es…':'Desde aquí empieza…')+'</div>'+
-    BFE_TIPOS.map(t=>{const i=bfeInfo(t);return `<button type="button" role="menuitem" data-t="${t}" style="--sc:${i.c}"><span>${i.em}</span>${bfEsc(bfeNewName(t))}</button>`;}).join('')+
+    BFE_TIPOS.map(t=>bfeTipoBtn(t)).join('')+
     '<button type="button" role="menuitem" class="otra" data-t="">✏️ Otra…</button>';
   m.querySelectorAll('button').forEach(b=>b.onclick=ev=>{
     ev.stopPropagation();bfeCutClose();
@@ -3067,7 +3072,7 @@ function bfEdMenu(ev,force){
   const show=typeof force==='boolean'?force:m.hidden;
   if(show){
     const reps=bfeSong.secs.filter((y,k,a)=>!y.ref&&y.name&&y.lines.length&&a.findIndex(z=>!z.ref&&bfeNorm(z.name)===bfeNorm(y.name))===k);
-    m.innerHTML=BFE_TIPOS.map(t=>{const i=bfeInfo(t);return `<button type="button" data-t="${t}" style="--sc:${i.c}"><span>${i.em}</span>${bfEsc(bfeNewName(t))}</button>`;}).join('')+
+    m.innerHTML=BFE_TIPOS.map(t=>bfeTipoBtn(t)).join('')+
       reps.map(y=>`<button type="button" class="rpt" data-r="${bfEsc(y.name)}" style="--sc:${bfeInfo(y.name).c}"><span>↻</span>Repetir ${bfEsc(y.name)}</button>`).join('')+
       '<button type="button" class="otra" data-t="">✏️ Otra (escribir nombre)</button>';
     m.querySelectorAll('button').forEach(z=>z.onclick=e=>{e.stopPropagation();bfEdMenu(null,false);
@@ -3548,7 +3553,7 @@ function bfVxLineas(lines){
     if(soloAc(l)&&sig!==undefined&&sig.trim()&&!/\[/.test(sig)&&!soloAc(sig)){
       h+='<div class="song-line bf-vx-par">'+bfLiveLine(l)+bfLiveLine(sig)+'</div>';i++;continue;
     }
-    h+=bfLiveLine(l);
+    h+=l.trim()?bfLiveLine(l):'<div class="bf-vx-vacio" aria-hidden="true"></div>';
   }
   return h;
 }
@@ -3762,6 +3767,19 @@ document.addEventListener('keydown',e=>{
 })();
 
 /* ===================== EDITOR · LISTA EN «NOMBRE DE LA SECCIÓN» ===================== */
+// «Verso» en lugar de «Estrofa», con número a elegir (1, 2, 3…); «Verso» solo toma el siguiente
+BFE_TIPOS.splice(BFE_TIPOS.indexOf('Estrofa'),1,'Verso');
+function bfeNewName(t){
+  if(t!=='Verso'&&t!=='Estrofa') return t;
+  return 'Verso '+(bfeSong.secs.filter(y=>/^(estrofa|verso)/i.test(y.name||'')).length+1);
+}
+function bfeTipoBtn(t){
+  const i=bfeInfo(t);
+  if(t!=='Verso') return `<button type="button" data-t="${t}" style="--sc:${i.c}"><span>${i.em}</span>${bfEsc(bfeNewName(t))}</button>`;
+  let h=`<div class="bfe-vrow" style="--sc:${i.c}"><span class="bfe-vrow-t"><span>${i.em}</span>Verso</span>`;
+  for(let n=1;n<=6;n++) h+=`<button type="button" class="bfe-vn" data-t="Verso ${n}" aria-label="Verso ${n}">${n}</button>`;
+  return h+'</div>';
+}
 function bfeNameClose(){document.querySelectorAll('.bfe-namem').forEach(m=>m.remove());}
 function bfeNameMenu(inp){
   const h=inp.closest('.bfe-sec-h');if(!h) return;
@@ -3770,7 +3788,7 @@ function bfeNameMenu(inp){
   let m=h.querySelector('.bfe-namem');
   if(!tipos.length){if(m) m.remove();return;}
   if(!m){m=document.createElement('div');m.className='bfe-namem';m.setAttribute('role','listbox');h.appendChild(m);}
-  m.innerHTML=tipos.map(t=>{const i=bfeInfo(t);return `<button type="button" role="option" data-t="${t}" style="--sc:${i.c}"><span>${i.em}</span>${bfEsc(bfeNewName(t))}</button>`;}).join('')+
+  m.innerHTML=tipos.map(t=>bfeTipoBtn(t)).join('')+
     '<button type="button" class="otra" data-t="">✏️ Otra: escríbela</button>';
   m.querySelectorAll('button').forEach(b=>{
     b.onmousedown=e=>e.preventDefault();   // no quitar el foco del campo
