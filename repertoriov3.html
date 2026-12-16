@@ -986,7 +986,7 @@ body.bfe-moviendo,body.bfe-moviendo *{cursor:grabbing!important;user-select:none
 
 /* ===================== EDITOR · VISTA PREVIA EN VIVO (PC) ===================== */
 #bandflow-root #bfe-prev,#bandflow-root .bfe-prev-btn{display:none}
-@media(min-width:1200px){
+@media(min-width:1100px){
   #bandflow-root .bfe-prev-btn{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
   #bandflow-root .bfe-prev-btn[aria-pressed="true"]{background:#1ed760;color:#06120a;border-color:#1ed760}
   #bandflow-root #bf-modal.bfe-prev-on>.bf-modal-content{max-width:1560px;width:96vw}
@@ -1002,6 +1002,14 @@ body.bfe-moviendo,body.bfe-moviendo *{cursor:grabbing!important;user-select:none
 #bandflow-root #bfe-prev-sheet .bf-lsec{transition:box-shadow .25s,outline-color .25s;outline:2px solid transparent;outline-offset:4px;border-radius:14px}
 #bandflow-root #bfe-prev-sheet .bf-lsec.bfe-aqui{outline-color:#1ed760;box-shadow:0 0 22px rgba(30,215,96,.25)}
 #bandflow-root .bfe-prev-vacio{padding:30px 16px;text-align:center;color:#94a3b8;font:500 14px/1.5 Inter,system-ui,sans-serif}
+
+/* ===================== EN VIVO · ESTRUCTURA CON INSERCIÓN ===================== */
+#bf-live-sheet.bf-vx .bf-secnav .vx-ins{flex:none;width:28px;min-width:28px;height:28px;align-self:center;padding:0!important;border-radius:50%;border:1.5px dashed rgba(255,255,255,.45)!important;background:rgba(255,255,255,.06)!important;color:#fff;font-size:15px;font-weight:800;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+#bf-live-sheet.bf-vx .bf-secnav .vx-ins:hover{background:color-mix(in srgb,var(--vx1) 45%,transparent)!important;border-style:solid!important}
+#bf-live-sheet.bf-vx .bf-secnav .vx-dup{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;margin:0 2px;cursor:pointer;font-size:12px;background:rgba(96,165,250,.22);color:#dbeafe}
+.bf-vx-menu .op.donde{max-height:96px;overflow:auto}
+.bf-vx-menu .op.donde button{font-size:12px;padding:6px 10px}
+.bf-vx-menu .hecho{font-size:12.5px;color:#86efac;min-height:18px;margin:2px 0 0}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
@@ -4029,7 +4037,7 @@ bfeSerialize=function(song){
 
 /* ===================== EDITOR · VISTA PREVIA EN VIVO (PC) ===================== */
 let bfePrevT=0,bfePrevCss=false,bfePrevSec=null;
-const bfePrevAncho=()=>matchMedia('(min-width:1200px)').matches;
+const bfePrevAncho=()=>matchMedia('(min-width:1100px)').matches;
 function bfePrevPref(){try{return localStorage.getItem('bf_ed_prev')!=='0';}catch(e){return true;}}
 function bfePrevToggle(v){
   const on=v===undefined?!bfePrevPref():!!v;
@@ -4114,6 +4122,83 @@ function bfePrevMarcar(sel,desplazar){
     bfePrevSec={nombre,n};bfePrevMarcar(bfePrevSec,true);
   });
   let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const m=document.getElementById('bf-modal');if(m&&!m.classList.contains('bf-hidden')) bfePrevAplicar();},200);});
+})();
+
+/* ===================== EN VIVO · ESTRUCTURA CON INSERCIÓN ===================== */
+let bfVxPos=null;
+function bfVxActivaIdx(){const sh=document.getElementById('bf-live-sheet');if(!sh) return -1;
+  const b=sh.querySelector('.bf-secnav button[data-i].on');return b?+b.dataset.i:-1;}
+function bfVxEtq(x){return x.n||x.e||'';}
+function bfVxInsertar(est,pos,item){
+  if(!bfCurrentSong) return null;
+  if(bfCurrentSong.revisado){alert('Esta canción está revisada y protegida. Quita la marca de revisada para cambiar su estructura.');return null;}
+  const c=est.slice();pos=Math.max(0,Math.min(pos,c.length));c.splice(pos,0,item);
+  bfVxGuardar(c);
+  setTimeout(()=>{bfVxIr(pos);const sh=document.getElementById('bf-live-sheet');const b=sh&&sh.querySelector(`.bf-secnav button[data-i="${pos}"]`);
+    if(b){const nav=b.parentNode;nav.scrollLeft=Math.max(0,b.offsetLeft-nav.offsetLeft-nav.clientWidth/2+b.offsetWidth/2);}},80);
+  return c;
+}
+bfVxMenu=function(btn,est,pos){
+  let m=document.getElementById('bf-vx-menu');
+  if(m&&pos===undefined){m.remove();return;}
+  if(m) m.remove();
+  let lista=est.slice();
+  if(pos===undefined){const a=bfVxActivaIdx();pos=a>=0?a+1:lista.length;}
+  bfVxPos=pos;
+  m=document.createElement('div');m.id='bf-vx-menu';m.className='bf-vx-menu';
+  const donde=()=>`<button type="button" data-p="0" class="${bfVxPos===0?'on':''}">Al inicio</button>`+
+    lista.map((x,i)=>`<button type="button" data-p="${i+1}" class="${bfVxPos===i+1?'on':''}">después de ${i+1}. ${bfEsc(bfVxEtq(x))}</button>`).join('')+
+    (lista.length?`<button type="button" data-p="${lista.length}" class="${bfVxPos===lista.length?'on':''}">Al final</button>`:'');
+  m.innerHTML=`<b>Insertar después de</b><div class="op donde">${donde()}</div>
+    <b>Repetir una sección</b><div class="op">${bfVxUnicas.map(n=>`<button type="button" data-n="${bfEsc(n)}">↻ ${bfEsc(n)}</button>`).join('')||'<span style="color:#94a3b8;font-size:13px">La canción no tiene secciones con nombre.</span>'}</div>
+    <b>Parte musical</b><div class="op">${BF_VX_ESP.map(([n,ic])=>`<button type="button" data-e="${n}">${ic} ${n}</button>`).join('')}</div>
+    <b>Compases (opcional)</b><div class="op">${[0,1,2,4,8,16].map(c=>`<button type="button" data-c="${c}" class="${c===bfVxComp?'on':''}">${c||'—'}</button>`).join('')}</div>
+    <div class="hecho" aria-live="polite"></div>
+    <div class="pie"><button type="button" data-r="1">Volver al orden original</button><button type="button" data-x="1">Cerrar</button></div>`;
+  document.body.appendChild(m);
+  const r=btn.getBoundingClientRect();
+  m.style.top=Math.max(12,Math.min(r.bottom+8,innerHeight-m.offsetHeight-12))+'px';
+  m.style.left=Math.max(12,Math.min(r.left,innerWidth-m.offsetWidth-12))+'px';
+  const pintarDonde=()=>{m.querySelector('.op.donde').innerHTML=donde();const on=m.querySelector('.op.donde .on');if(on) on.scrollIntoView({block:'nearest'});};
+  pintarDonde();
+  m.onclick=e=>{
+    e.stopPropagation();const b=e.target.closest('button');if(!b) return;
+    if(b.dataset.p!==undefined){bfVxPos=+b.dataset.p;pintarDonde();return;}
+    if(b.dataset.c!==undefined){bfVxComp=+b.dataset.c;m.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b));return;}
+    if(b.dataset.x){m.remove();return;}
+    if(b.dataset.r){m.remove();bfVxGuardar(null);return;}
+    let item=null;
+    if(b.dataset.n) item={n:b.dataset.n};
+    if(b.dataset.e) item=bfVxComp?{e:b.dataset.e,c:bfVxComp}:{e:b.dataset.e};
+    if(!item) return;
+    const c=bfVxInsertar(lista,bfVxPos,item);if(!c) return;
+    const despues=bfVxPos>0?lista[bfVxPos-1]:null;
+    lista=c;bfVxPos++;pintarDonde();
+    m.querySelector('.hecho').textContent='✓ '+bfVxEtq(item)+(despues?' después de '+bfVxEtq(despues):' al inicio')+'. Puedes agregar otra.';
+  };
+};
+(function(){
+  const base=bfSecNavBuild;
+  bfSecNavBuild=function(sheet){
+    const r=base.apply(this,arguments);
+    if(!bfVxEditando) return r;
+    const nav=sheet.querySelector('.bf-secnav');if(!nav) return r;
+    const est=bfVxEstructura(bfVxSeccionesDe(bfCurrentSong&&bfCurrentSong.content));
+    const ins=pos=>{const x=document.createElement('button');x.type='button';x.className='vx-ins';x.textContent='＋';
+      x.title=pos===0?'Insertar al inicio':'Insertar aquí';x.setAttribute('aria-label',x.title);
+      x.onclick=e=>{e.stopPropagation();bfVxMenu(x,est,pos);};return x;};
+    const pills=[...nav.querySelectorAll('button[data-i]')];
+    if(pills.length) nav.insertBefore(ins(0),pills[0]);
+    pills.forEach(b=>{
+      const i=+b.dataset.i;
+      const d=document.createElement('i');d.className='vx-dup';d.dataset.dup=i;d.textContent='⧉';d.title='Duplicar';d.setAttribute('aria-label','Duplicar');
+      const del=b.querySelector('.vx-del');b.insertBefore(d,del||null);
+      b.after(ins(i+1));
+    });
+    nav.addEventListener('click',e=>{const d=e.target.closest('[data-dup]');if(!d) return;e.stopPropagation();
+      const i=+d.dataset.dup;if(est[i]) bfVxInsertar(est,i+1,{...est[i]});},true);
+    return r;
+  };
 })();
 </script>
 </div>
