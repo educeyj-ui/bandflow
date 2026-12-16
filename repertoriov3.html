@@ -4229,5 +4229,34 @@ function bfVxCabe(sh){
   if(typeof bfFsApply==='function'){const f=bfFsApply;bfFsApply=function(){const r=f.apply(this,arguments);requestAnimationFrame(()=>requestAnimationFrame(()=>{try{bfVxMedir();}catch(e){}}));return r;};}
   if(typeof bfePrevMedir==='function'){const b2=bfePrevMedir;bfePrevMedir=function(sh){const r=b2.apply(this,arguments);bfVxCabe(sh);return r;};}
 })();
+
+/* ===================== EDITOR · UNIR CON LA SECCIÓN DE ARRIBA ===================== */
+function bfeUnir(si){
+  const S=bfeSong.secs,a=S[si-1],b=S[si];if(!a||!b||a.ref||b.ref) return false;
+  const n=a.lines.length;a.lines=a.lines.concat(b.lines);S.splice(si,1);
+  bfeSync();bfeRender({si:si-1,li:n,pos:0});return true;
+}
+(function(){
+  const base=bfeRender;
+  bfeRender=function(){
+    const r=base.apply(this,arguments);
+    const S=bfeSong.secs;
+    document.querySelectorAll('#bfe>.bfe-sec').forEach((box,si)=>{
+      if(si===0||!S[si]||S[si].ref||!S[si-1]||S[si-1].ref) return;
+      const del=box.querySelector('.bfe-sec-h [data-a="del"]');if(!del||box.querySelector('[data-unir]')) return;
+      const u=document.createElement('button');u.type='button';u.className='bfe-mini';u.dataset.unir='1';u.textContent='⤒ Unir';
+      const arriba=S[si-1].name||'la sección de arriba';u.title='Pasar estos renglones a «'+arriba+'»';u.setAttribute('aria-label',u.title);
+      u.onclick=()=>bfeUnir(si);del.before(u);
+    });
+    return r;
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Backspace'||e.defaultPrevented) return;
+    const t=e.target,k=t&&t.closest&&t.closest('#bfe [data-k]');if(!k||k!==t) return;
+    const m=/^(\d+)-0$/.exec(t.dataset.k||'');if(!m||+m[1]===0) return;
+    if(t.selectionStart!==0||t.selectionEnd!==0) return;
+    if(bfeUnir(+m[1])) e.preventDefault();
+  },true);
+})();
 </script>
 </div>
