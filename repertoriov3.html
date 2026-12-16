@@ -963,10 +963,10 @@ html.bf-pj-lock,html.bf-pj-lock body{overflow:hidden!important}
 #bandflow-root .bfe-grip{flex:none;width:26px;height:34px;display:flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:transparent;color:#6b7280;cursor:grab;touch-action:none;opacity:.55;transition:opacity .15s,background .15s,color .15s;font-size:13px}
 #bandflow-root .bfe-row:hover .bfe-grip,#bandflow-root .bfe-row:focus-within .bfe-grip{opacity:1}
 #bandflow-root .bfe-grip:hover{background:rgba(255,255,255,.07);color:#e5e7eb}
-#bandflow-root .bfe-add{flex:none;width:30px;height:30px;border-radius:8px;border:0;background:transparent;color:#6b7280;cursor:pointer;font-size:17px;font-weight:700;opacity:.55;transition:opacity .15s,background .15s,color .15s}
-#bandflow-root .bfe-row:hover .bfe-add,#bandflow-root .bfe-row:focus-within .bfe-add{opacity:1}
-#bandflow-root .bfe-add:hover{background:rgba(255,255,255,.07);color:#86efac}
-@media(hover:none){#bandflow-root .bfe-grip,#bandflow-root .bfe-add{opacity:1}}
+#bandflow-root .bfe-ins{flex:none;width:30px;height:30px;border-radius:8px;border:0;background:transparent;color:#6b7280;cursor:pointer;font-size:17px;font-weight:700;opacity:.55;transition:opacity .15s,background .15s,color .15s}
+#bandflow-root .bfe-row:hover .bfe-ins,#bandflow-root .bfe-row:focus-within .bfe-ins{opacity:1}
+#bandflow-root .bfe-ins:hover{background:rgba(255,255,255,.07);color:#86efac}
+@media(hover:none){#bandflow-root .bfe-grip,#bandflow-root .bfe-ins{opacity:1}}
 #bandflow-root .bfe-row.bfe-arrastra{opacity:.9;z-index:50;position:relative;pointer-events:none;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
 #bandflow-root .bfe-row.bfe-arrastra .bfe-grip{cursor:grabbing;color:#fff}
 #bandflow-root .bfe-marca{height:0;border-top:3px solid #60a5fa;border-radius:3px;margin:-2px 0 -1px 32px;box-shadow:0 0 10px #60a5fa;pointer-events:none}
@@ -3852,7 +3852,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(!(t&&t.classList&&t.
       if(n<0||n>=x.lines.length) return;
       [x.lines[li],x.lines[n]]=[x.lines[n],x.lines[li]];bfeSync();bfeRender();
       const ng=document.querySelector(`.bfe-row[data-si="${si}"][data-li="${n}"] .bfe-grip`);if(ng) ng.focus(); };
-    const a=document.createElement('button');a.type='button';a.className='bfe-add';a.textContent='+';
+    const a=document.createElement('button');a.type='button';a.className='bfe-ins';a.textContent='+';
     a.title='Agregar un renglón aquí abajo';a.setAttribute('aria-label','Agregar un renglón debajo del renglón '+(li+1));
     a.onclick=e=>{e.stopPropagation();x.lines.splice(li+1,0,{t:'',c:[]});bfeSync();bfeRender({si,li:li+1,pos:0});};
     row.insertBefore(g,row.firstChild);
