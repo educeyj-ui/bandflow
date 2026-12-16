@@ -3609,7 +3609,7 @@ function bfVxMedir(){
   // la primera frase de cada fila no lleva separador
   sh.querySelectorAll('.bf-vx-b').forEach(b=>{let y=null;b.querySelectorAll(':scope>.song-line').forEach(l=>l.classList.remove('vx-ini'));
     b.querySelectorAll(':scope>.song-line').forEach(l=>{const t=l.offsetTop;if(y===null||Math.abs(t-y)>4){l.classList.add('vx-ini');y=t;}});});
-  const f=sh.querySelector('.bf-vx-fin');if(f) f.style.height=Math.max(80,Math.round(sh.clientHeight*(sh.classList.contains('vx-ancho')?.6:.42)))+'px';
+  const f=sh.querySelector('.bf-vx-fin');if(f) f.style.height='44px';
 }
 function bfSecNavBuild(sheet){
   sheet.classList.add('bf-vx');
@@ -3644,6 +3644,7 @@ function bfSecNavBuild(sheet){
   bfVxMedir();bfSecNavSync();
 }
 function bfVxIr(i){
+  bfVxObj={i,t:Date.now()};
   const sh=document.getElementById('bf-live-sheet'),x=sh&&sh.querySelectorAll('.bf-lsec')[i];if(!x) return;
   const nav=sh.querySelector('.bf-secnav'),k=sh.clientHeight*.35;
   // que la sección caiga justo en el punto de foco (ver bfSecNavSync)
@@ -3702,15 +3703,22 @@ function bfSecNavSync(){
   const bloques=[...sh.querySelectorAll('.bf-vx-libre,.bf-lsec')];
   let act=null;
   if(sh.classList.contains('vx-ancho')){
+    const fondo=st+sh.clientHeight>=sh.scrollHeight-4;
     bloques.forEach(b=>{if(bfVxTop(b,sh)<=f) act=b;});
+    if(fondo&&bloques.length) act=bloques[bloques.length-1];
     if(!act) act=bloques[0]||null;
     sh.querySelectorAll('.song-line.vx-on,.song-line.vx-past').forEach(l=>l.classList.remove('vx-on','vx-past'));
   }else{
     const ls=[...sh.querySelectorAll('.bf-vx-b>.song-line')];let best=-1,d=1e9;
     ls.forEach((l,i)=>{const c=bfVxTop(l,sh)+l.offsetHeight/2,x=Math.abs(c-f);if(x<d){d=x;best=i;}});
+    if(st+sh.clientHeight>=sh.scrollHeight-4&&ls.length&&st>0) best=ls.length-1;
     ls.forEach((l,i)=>{l.classList.toggle('vx-on',i===best);l.classList.toggle('vx-past',i<best);});
     act=best>=0?ls[best].closest('.bf-vx-libre,.bf-lsec'):null;
   }
+  if(bfVxObj&&Date.now()-bfVxObj.t<2500){const sel=sh.querySelectorAll('.bf-lsec')[bfVxObj.i];
+    if(sel&&sel!==act){act=sel;sh.querySelectorAll('.song-line.vx-on,.song-line.vx-past').forEach(l=>l.classList.remove('vx-on','vx-past'));
+      const ls=[...sh.querySelectorAll('.bf-vx-b>.song-line')],k=ls.indexOf(sel.querySelector('.bf-vx-b>.song-line'));
+      if(!sh.classList.contains('vx-ancho')&&k>=0) ls.forEach((l,i)=>{l.classList.toggle('vx-on',i===k);l.classList.toggle('vx-past',i<k);});}}
   const ia=bloques.indexOf(act);
   bloques.forEach((b,i)=>{b.classList.toggle('vx-activa',b===act);b.classList.toggle('vx-hecha',i<ia);});
   if(!nav) return;
@@ -3752,7 +3760,7 @@ function bfUpdateScrollSpeed(){
 })();
 
 /* flechas del teclado: ← ↑ sección anterior, → ↓ sección siguiente (en el modo en vivo) */
-let bfVxObj=null;
+var bfVxObj=null;
 function bfVxActual(){
   if(bfVxObj&&Date.now()-bfVxObj.t<1500) return bfVxObj.i;
   const sh=document.getElementById('bf-live-sheet'),b=sh&&sh.querySelector('.bf-secnav button.on[data-i]');
