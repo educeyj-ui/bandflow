@@ -971,6 +971,18 @@ html.bf-pj-lock,html.bf-pj-lock body{overflow:hidden!important}
 #bandflow-root .bfe-row.bfe-arrastra .bfe-grip{cursor:grabbing;color:#fff}
 #bandflow-root .bfe-marca{height:0;border-top:3px solid #60a5fa;border-radius:3px;margin:-2px 0 -1px 32px;box-shadow:0 0 10px #60a5fa;pointer-events:none}
 body.bfe-moviendo,body.bfe-moviendo *{cursor:grabbing!important;user-select:none!important}
+
+/* ===================== EDITOR · ENTRE RENGLONES Y REPETICIONES ===================== */
+#bandflow-root .bfe-entre{position:relative;height:14px;margin:-4px 0 -4px 32px;display:flex;align-items:center;justify-content:center;gap:8px;opacity:0;transition:opacity .15s,height .15s;z-index:2}
+#bandflow-root .bfe-entre::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:2px dashed rgba(134,239,172,.45);pointer-events:none}
+#bandflow-root .bfe-entre:hover,#bandflow-root .bfe-entre:focus-within{opacity:1;height:30px}
+#bandflow-root .bfe-entre button{position:relative;border:1px solid rgba(134,239,172,.45);background:#111827;color:#86efac;border-radius:999px;padding:3px 12px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#bandflow-root .bfe-entre button.sec{color:#fbbf24;border-color:rgba(251,191,36,.5)}
+#bandflow-root .bfe-entre button:hover{background:#1f2937}
+@media(hover:none){#bandflow-root .bfe-entre{opacity:.75;height:30px;margin:2px 0 2px 32px}}
+#bandflow-root .bfe-rep{height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#111827;color:#e5e7eb;padding:0 8px;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}
+#bandflow-root .bfe-rep.on{color:#111827;background:#fbbf24;border-color:#fbbf24}
+#bandflow-root .bf-lsec-x{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:999px;background:#fbbf24;color:#111827;font:800 12px/1.3 Inter,system-ui,sans-serif;letter-spacing:.02em}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
@@ -2858,7 +2870,7 @@ function bfeParse(text){
   const L=String(text||'').replace(/\r/g,'').replace(/\t/g,'    ').split('\n');
   const secs=[];let cur=null;const fmt={over:0,inline:0,plain:0},log=[];
   const push=line=>{if(!cur){cur={name:'',lines:[]};secs.push(cur);}cur.lines.push(line);};
-  const newSec=h=>{cur={name:bfeNice(h.name),lines:[]};secs.push(cur);};
+  const newSec=h=>{cur={name:bfeNice(h.name),lines:[]};if(h.rep>1) cur.rep=h.rep;secs.push(cur);};
   const body=l=>{const h=bfeHeading(l);if(!h) return {h:null,l};return {h,l:h.rest.trim()?' '.repeat(h.col)+l.replace(/\s+$/,'').slice(h.col):''};};
   for(let i=0;i<L.length;i++){
     let raw=L[i];
@@ -2883,6 +2895,7 @@ function bfeParse(text){
       }
       push({t:'',c:bfeChordsAt(raw.trim())});fmt.over++;continue;
     }
+    if(cur&&/^\s*[\(\[]?\s*(?:[x×]\s?\d{1,2}|\d{1,2}\s?veces)\s*[\)\]]?\s*$/i.test(raw)){const n=+(raw.match(/\d+/)||[0])[0];if(n>1) cur.rep=n;continue;}
     if(/^\s*(x\s?\d+|\(x?\s?\d+\)|\d+\s?veces)\s*$/i.test(raw)) log.push({n:i+1,l:L[i],why:'Parece indicación de repetición: quedará como letra'});
     else if(/^[A-ZÁÉÍÓÚÑ\s]{3,}:?$/.test(raw.trim())&&raw.trim().length<25) log.push({n:i+1,l:L[i],why:'Renglón en MAYÚSCULAS: ¿es el nombre de una sección? Escríbelo como «Coro», «Puente»…'});
     push({t:raw.trim(),c:[]});fmt.plain++;
@@ -3902,5 +3915,95 @@ function bfeArrastrar(e,row,si,li){
   };
   addEventListener('pointermove',mover);addEventListener('pointerup',soltar);addEventListener('pointercancel',soltar);
 }
+
+/* ===================== EDITOR · ENTRE RENGLONES Y REPETICIONES ===================== */
+const BFE_REP=/^(.*?\S)\s*[\(\[]?\s*(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?veces)\s*[\)\]]?\s*$/i;
+(function(){
+  if(typeof bfeHeading!=='function') return;
+  const base=bfeHeading;
+  // «Coro (x2)», «CORO x2», «Coro ×3», «Coro 2 veces» → sección Coro que se repite.
+  bfeHeading=function(l){
+    const m=String(l||'').match(BFE_REP);
+    if(m){const h=base(m[1]);const n=+(m[2]||m[3]);if(h&&!h.rest.trim()&&n>1){h.rep=n;h.col=String(l).replace(/\s+$/,'').length;return h;}}
+    return base(l);
+  };
+})();
+function bfeRepTxt(x){return x.rep>1?' (x'+x.rep+')':'';}
+bfeSerialize=function(song){
+  return song.secs.map(x=>{
+    if(x.ref) return x.name+bfeRepTxt(x);
+    const ls=x.lines.map(l=>{
+      if(!l.t.trim()&&l.c.length) return bfeChordRow(l.c);
+      let t=l.t;[...l.c].sort((a,b)=>b.at-a.at).forEach(y=>{t=t.slice(0,y.at)+'['+y.ch+']'+t.slice(y.at);});
+      return t.replace(/\s+$/,'');
+    });
+    return (x.name?x.name+bfeRepTxt(x)+(ls.length?'\n':''):'')+ls.join('\n');
+  }).join('\n\n');
+};
+(function(){
+  if(typeof bfeRender!=='function') return;
+  const base=bfeRender;
+  bfeRender=function(focus){
+    base.apply(this,arguments);
+    const ed=bfe$('bfe');if(!ed) return;
+    const S=bfeSong.secs;
+    ed.querySelectorAll(':scope>.bfe-sec').forEach((box,si)=>{
+      const x=S[si];if(!x) return;
+      // Veces que se repite la sección.
+      const h=box.querySelector('.bfe-sec-h'),ref=h&&h.querySelector('.bfe-mini');
+      if(h){
+        const sel=document.createElement('select');sel.className='bfe-rep'+(x.rep>1?' on':'');
+        sel.setAttribute('aria-label','Veces que se repite la sección');sel.title='¿Cuántas veces se repite esta sección?';
+        sel.innerHTML=[1,2,3,4,5,6,8].map(n=>`<option value="${n}"${(x.rep||1)===n?' selected':''}>${n===1?'1 vez':'×'+n}</option>`).join('');
+        sel.onchange=()=>{const n=+sel.value;if(n>1) x.rep=n;else delete x.rep;sel.classList.toggle('on',n>1);bfeSync();};
+        h.insertBefore(sel,ref||null);
+      }
+      if(x.ref) return;
+      // Entre renglones: + renglón / + sección desde aquí.
+      box.querySelectorAll(':scope>.bfe-row').forEach(row=>{
+        const li=+row.dataset.li;if(Number.isNaN(li)) return;
+        const bar=document.createElement('div');bar.className='bfe-entre';
+        const ultimo=li===x.lines.length-1;
+        bar.innerHTML=`<button type="button" class="ren" aria-label="Agregar un renglón después del renglón ${li+1}">+ renglón</button><button type="button" class="sec" aria-label="${ultimo?'Agregar una sección nueva después de esta':'Empezar una sección nueva después del renglón '+(li+1)}">+ sección</button>`;
+        bar.querySelector('.ren').onclick=e=>{e.stopPropagation();x.lines.splice(li+1,0,{t:'',c:[]});bfeSync();bfeRender({si,li:li+1,pos:0});};
+        bar.querySelector('.sec').onclick=e=>{
+          e.stopPropagation();
+          const resto=x.lines.splice(li+1);
+          S.splice(si+1,0,{name:'',lines:resto.length?resto:[{t:'',c:[]}]});
+          bfeSync();bfeRender();
+          const n=ed.querySelectorAll(':scope>.bfe-sec')[si+1];const inp=n&&n.querySelector('.bfe-name');
+          if(inp){n.scrollIntoView({block:'center',behavior:'smooth'});inp.focus();inp.click&&inp.click();}
+        };
+        row.after(bar);
+      });
+    });
+  };
+})();
+// En vivo: «×2» junto al nombre de la sección.
+(function(){
+  if(typeof bfVxSeccionesDe!=='function'||typeof bfVxEstructura!=='function'||typeof bfLiveSheetHTML!=='function') return;
+  const bSec=bfVxSeccionesDe,bEst=bfVxEstructura,bHtml=bfLiveSheetHTML;
+  bfVxSeccionesDe=function(content){
+    const secs=bSec.apply(this,arguments),reps=[];
+    String(content||'').replace(/\r/g,'').split('\n').forEach(line=>{const h=!/\[/.test(line)?bfeHeading(line):null;if(h) reps.push(h.rep||0);});
+    secs.filter(x=>x.name!==null).forEach((x,i)=>{if(reps[i]>1) x.rep=reps[i];});
+    return secs;
+  };
+  bfVxEstructura=function(secs){
+    const e=bEst.apply(this,arguments);
+    if(bfCurrentSong&&Array.isArray(bfCurrentSong.estructura)&&bfCurrentSong.estructura.length) return e;
+    return secs.filter(x=>x.name!==null).map(x=>x.rep>1?{n:x.name,r:x.rep}:{n:x.name});
+  };
+  bfLiveSheetHTML=function(content){
+    const html=bHtml.apply(this,arguments);
+    const items=bfVxEstructura(bfVxSeccionesDe(content)).filter(it=>it&&(it.e||it.n));
+    if(!items.some(it=>it.r>1)) return html;
+    const partes=html.split('<span class="bf-lsec-n">');
+    for(let i=1;i<partes.length;i++){const it=items[i-1];if(!it||!(it.r>1)) continue;
+      const k=partes[i].indexOf('</span>');if(k<0) continue;
+      partes[i]=partes[i].slice(0,k+7)+`<span class="bf-lsec-x" title="Se repite ${it.r} veces">×${it.r}</span>`+partes[i].slice(k+7);}
+    return partes.join('<span class="bf-lsec-n">');
+  };
+})();
 </script>
 </div>
