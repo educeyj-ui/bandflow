@@ -983,6 +983,25 @@ body.bfe-moviendo,body.bfe-moviendo *{cursor:grabbing!important;user-select:none
 #bandflow-root .bfe-rep{height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#111827;color:#e5e7eb;padding:0 8px;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}
 #bandflow-root .bfe-rep.on{color:#111827;background:#fbbf24;border-color:#fbbf24}
 #bandflow-root .bf-lsec-x{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:999px;background:#fbbf24;color:#111827;font:800 12px/1.3 Inter,system-ui,sans-serif;letter-spacing:.02em}
+
+/* ===================== EDITOR · VISTA PREVIA EN VIVO (PC) ===================== */
+#bandflow-root #bfe-prev,#bandflow-root .bfe-prev-btn{display:none}
+@media(min-width:1200px){
+  #bandflow-root .bfe-prev-btn{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
+  #bandflow-root .bfe-prev-btn[aria-pressed="true"]{background:#1ed760;color:#06120a;border-color:#1ed760}
+  #bandflow-root #bf-modal.bfe-prev-on>.bf-modal-content{max-width:1560px;width:96vw}
+  #bandflow-root #bf-modal.bfe-prev-on .bfe-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,44%);column-gap:20px;align-items:start}
+  #bandflow-root #bf-modal.bfe-prev-on .bfe-wrap>.bfe-top{grid-column:1/-1}
+  #bandflow-root #bf-modal.bfe-prev-on .bfe-wrap>#bfe-rev,#bandflow-root #bf-modal.bfe-prev-on .bfe-wrap>#bfe-vis,#bandflow-root #bf-modal.bfe-prev-on .bfe-wrap>#bf-modal-content{grid-column:1}
+  #bandflow-root #bf-modal.bfe-prev-on #bfe-prev{display:flex;flex-direction:column;grid-column:2;grid-row:2/span 3;align-self:start;position:sticky;top:-24px;max-height:calc(85vh - 8px);border:1px solid #2a2a2a;border-radius:16px;overflow:hidden;
+    background:radial-gradient(120% 60% at 0% 0%,color-mix(in srgb,var(--vx1,#4985d4) 22%,transparent),transparent 60%),radial-gradient(120% 60% at 100% 100%,color-mix(in srgb,var(--vx2,#3539c0) 22%,transparent),transparent 60%),#07090d}
+}
+#bandflow-root .bfe-prev-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);font:700 13px Inter,system-ui,sans-serif;color:#e5e7eb;background:rgba(7,9,13,.75);backdrop-filter:blur(6px)}
+#bandflow-root .bfe-prev-h em{font-style:normal;font-weight:500;color:#94a3b8;margin-left:4px}
+#bandflow-root #bfe-prev-sheet{flex:1;overflow:auto;padding:14px 12px 40px;zoom:.82;scroll-behavior:smooth}
+#bandflow-root #bfe-prev-sheet .bf-lsec{transition:box-shadow .25s,outline-color .25s;outline:2px solid transparent;outline-offset:4px;border-radius:14px}
+#bandflow-root #bfe-prev-sheet .bf-lsec.bfe-aqui{outline-color:#1ed760;box-shadow:0 0 22px rgba(30,215,96,.25)}
+#bandflow-root .bfe-prev-vacio{padding:30px 16px;text-align:center;color:#94a3b8;font:500 14px/1.5 Inter,system-ui,sans-serif}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
@@ -1275,6 +1294,7 @@ body.bfe-moviendo,body.bfe-moviendo *{cursor:grabbing!important;user-select:none
           <button type="button" id="bfe-m-vis" class="bf-tab-btn" onclick="bfEdMode('vis')">Editor visual</button>
           <button type="button" id="bfe-m-txt" class="bf-tab-btn" onclick="bfEdMode('txt')">Texto</button>
         </div>
+        <button type="button" id="bfe-prev-btn" class="bf-tab-btn bfe-prev-btn" onclick="bfePrevToggle()" aria-pressed="false" title="Ver junto al editor cómo quedará la hoja en vivo"><i class="fa-solid fa-eye"></i> Vista previa</button>
       </div>
       <div id="bfe-rev" class="bfe-rev bf-hidden"></div>
       <div id="bfe-vis">
@@ -1289,6 +1309,7 @@ body.bfe-moviendo,body.bfe-moviendo *{cursor:grabbing!important;user-select:none
         <div id="bfe" class="bfe"></div>
         <div class="bfe-add"><button type="button" id="bfe-addsec" class="bf-tab-btn bfe-addbtn" aria-haspopup="true" aria-expanded="false" onclick="bfEdMenu(event)"><i class="fa-solid fa-plus"></i> Sección</button><div id="bfe-menu" class="bfe-menu" hidden></div></div>
       </div>
+      <aside id="bfe-prev" aria-label="Vista previa: así se verá en vivo"><div class="bfe-prev-h"><span><i class="fa-solid fa-eye"></i> Vista previa <em>así se verá en vivo</em></span><button type="button" class="bfe-mini" onclick="bfePrevToggle(false)" aria-label="Ocultar la vista previa">✕</button></div><div id="bfe-prev-sheet" class="bf-live-container"></div></aside>
       <textarea id="bf-modal-content" class="bf-form-input bf-hidden" rows="14" style="font-family:monospace;" placeholder="Pega aquí la canción: acordes arriba de la letra, con [Acorde] antes de la sílaba, o solo letra."></textarea>
     </div>
     <div class="bf-form-group" style="background:#242424;border:1px solid #444;border-radius:12px;padding:14px;">
@@ -4004,6 +4025,95 @@ bfeSerialize=function(song){
       partes[i]=partes[i].slice(0,k+7)+`<span class="bf-lsec-x" title="Se repite ${it.r} veces">×${it.r}</span>`+partes[i].slice(k+7);}
     return partes.join('<span class="bf-lsec-n">');
   };
+})();
+
+/* ===================== EDITOR · VISTA PREVIA EN VIVO (PC) ===================== */
+let bfePrevT=0,bfePrevCss=false,bfePrevSec=null;
+const bfePrevAncho=()=>matchMedia('(min-width:1200px)').matches;
+function bfePrevPref(){try{return localStorage.getItem('bf_ed_prev')!=='0';}catch(e){return true;}}
+function bfePrevToggle(v){
+  const on=v===undefined?!bfePrevPref():!!v;
+  try{localStorage.setItem('bf_ed_prev',on?'1':'0');}catch(e){}
+  bfePrevAplicar();
+}
+function bfePrevAplicar(){
+  const m=document.getElementById('bf-modal'),b=document.getElementById('bfe-prev-btn');if(!m) return;
+  const on=bfePrevPref()&&bfePrevAncho();
+  m.classList.toggle('bfe-prev-on',on);
+  if(b) b.setAttribute('aria-pressed',on?'true':'false');
+  if(on) bfePrevPintar();
+}
+// Copia los estilos de la hoja en vivo para el panel (solo reglas que dibujan dentro de la hoja).
+function bfePrevEstilos(){
+  if(bfePrevCss) return;bfePrevCss=true;
+  const out=[],claves=/bf-lsec|song-line|chord|lyric|bf-vx|bf-w|bf-chordrow/;
+  const conv=sel=>sel.split(',').map(x=>x.trim()).map(x=>x.replace(/#bf-sec-live/g,'#bfe-prev').replace(/#bf-live-sheet/g,'#bfe-prev-sheet'))
+    .filter(x=>x.includes('#bfe-prev-sheet')||(x.includes('#bfe-prev ')&&claves.test(x))).join(',');
+  const recorrer=(reglas,dest)=>{for(const r of reglas){
+    if(r.selectorText!==undefined){if(!/#bf-live-sheet|#bf-sec-live/.test(r.selectorText)) continue;const sel=conv(r.selectorText);if(sel) dest.push(sel+'{'+r.style.cssText+'}');}
+    else if(r.media&&r.cssRules){const d=[];recorrer(r.cssRules,d);if(d.length) dest.push('@media '+r.media.mediaText+'{'+d.join('')+'}');}
+  }};
+  for(const ss of document.styleSheets){let rs;try{rs=ss.cssRules;}catch(e){continue;}if(rs) recorrer(rs,out);}
+  const st=document.createElement('style');st.id='bfe-prev-css';st.textContent=out.join('\n');document.head.appendChild(st);
+}
+function bfePrevProgramar(){clearTimeout(bfePrevT);bfePrevT=setTimeout(bfePrevPintar,260);}
+function bfePrevCancion(){
+  const id=(document.getElementById('bf-modal-id')||{}).value;
+  const base=(id&&bfSongs.find(x=>String(x.id)===String(id)))||{};
+  const c1=document.getElementById('bf-palette-c1'),c2=document.getElementById('bf-palette-c2');
+  return Object.assign({},base,{content:(document.getElementById('bf-modal-content')||{}).value||'',color:(document.getElementById('bf-modal-color')||{}).value||base.color});
+}
+function bfePrevPintar(){
+  const m=document.getElementById('bf-modal'),sh=document.getElementById('bfe-prev-sheet'),box=document.getElementById('bfe-prev');
+  if(!m||!sh||m.classList.contains('bf-hidden')||!m.classList.contains('bfe-prev-on')) return;
+  bfePrevEstilos();
+  const song=bfePrevCancion();
+  if(!song.content.trim()){sh.innerHTML='<div class="bfe-prev-vacio">Aquí verás la hoja tal como se verá en vivo en cuanto escribas la letra.</div>';return;}
+  // La hoja en vivo usa estado global: se presta y se devuelve tal cual.
+  const g={cur:bfCurrentSong,semi:bfTransposeSemi,nota:bfNotation,uni:typeof bfVxUnicas!=='undefined'?bfVxUnicas.slice():null};
+  let html='';
+  try{
+    bfCurrentSong=song;bfTransposeSemi=0;try{bfNotation=bfDetectNotation(song);}catch(e){}
+    html=bfLiveSheetHTML(song.content);
+    try{const pal=bfPaletteForSong(song).colors;['--vx1','--vx2','--vx3'].forEach((v,i)=>{sh.style.setProperty(v,pal[i]);box.style.setProperty(v,pal[i]);});}catch(e){}
+  }catch(e){html='<div class="bfe-prev-vacio">No se pudo dibujar la vista previa.</div>';console.error('[vista previa]',e);}
+  finally{bfCurrentSong=g.cur;bfTransposeSemi=g.semi;bfNotation=g.nota;if(g.uni) bfVxUnicas=g.uni;}
+  const top=sh.scrollTop;
+  sh.classList.add('bf-vx');sh.innerHTML=html;sh.scrollTop=top;
+  bfePrevMedir(sh);
+  if(bfePrevSec) bfePrevMarcar(bfePrevSec,false);
+}
+// Igual que bfVxMedir, para el panel.
+function bfePrevMedir(sh){
+  sh.classList.toggle('vx-ancho',sh.clientWidth/.82>=820);
+  sh.querySelectorAll('.bf-vx-par').forEach(q=>{q.style.removeProperty('--vxk');
+    const b=q.closest('.bf-vx-b');if(!b) return;const cs=getComputedStyle(b);
+    const disp=b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-24,w=q.scrollWidth;
+    if(w>disp&&disp>0) q.style.setProperty('--vxk',Math.max(.5,disp/w).toFixed(3));});
+  sh.querySelectorAll('.bf-vx-b').forEach(b=>{let y=null;
+    b.querySelectorAll(':scope>.song-line').forEach(l=>{l.classList.remove('vx-ini');const t=l.offsetTop;if(y===null||Math.abs(t-y)>4){l.classList.add('vx-ini');y=t;}});});
+}
+// Resalta en la vista previa la sección que se está editando (la n-ésima con ese nombre).
+function bfePrevMarcar(sel,desplazar){
+  const sh=document.getElementById('bfe-prev-sheet');if(!sh) return;
+  sh.querySelectorAll('.bfe-aqui').forEach(x=>x.classList.remove('bfe-aqui'));
+  const cand=[...sh.querySelectorAll('.bf-lsec:not(.vx-esp)')].filter(x=>bfeNorm((x.querySelector('.bf-lsec-n')||{}).textContent)===bfeNorm(sel.nombre));
+  const el=cand[Math.min(sel.n,cand.length-1)];if(!el) return;
+  el.classList.add('bfe-aqui');
+  if(desplazar){const t=el.offsetTop-sh.offsetTop-16;if(Math.abs(sh.scrollTop-t)>40) sh.scrollTop=t;}
+}
+(function(){
+  if(typeof bfeSync==='function'){const b=bfeSync;bfeSync=function(){const r=b.apply(this,arguments);bfePrevProgramar();return r;};}
+  if(typeof bfEdMode==='function'){const b=bfEdMode;bfEdMode=function(){const r=b.apply(this,arguments);bfePrevAplicar();return r;};}
+  if(typeof bfEdLoad==='function'){const b=bfEdLoad;bfEdLoad=function(){const r=b.apply(this,arguments);bfePrevSec=null;bfePrevAplicar();return r;};}
+  document.addEventListener('input',e=>{if(e.target&&(e.target.id==='bf-modal-content'||e.target.id==='bf-modal-color'||e.target.id==='bf-palette-c1'||e.target.id==='bf-palette-c2')) bfePrevProgramar();});
+  document.addEventListener('focusin',e=>{
+    const box=e.target&&e.target.closest&&e.target.closest('#bfe .bfe-sec');if(!box) return;
+    const todas=[...document.querySelectorAll('#bfe>.bfe-sec')],si=todas.indexOf(box),S=bfeSong.secs;if(si<0||!S[si]) return;
+    const nombre=S[si].name;let n=0;for(let k=0;k<si;k++) if(bfeNorm(S[k].name)===bfeNorm(nombre)) n++;
+    bfePrevSec={nombre,n};bfePrevMarcar(bfePrevSec,true);
+  });
+  let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const m=document.getElementById('bf-modal');if(m&&!m.classList.contains('bf-hidden')) bfePrevAplicar();},200);});
 })();
 </script>
 </div>
