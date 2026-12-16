@@ -900,7 +900,8 @@ html.bf-pj-lock,html.bf-pj-lock body{overflow:hidden!important}
 #bf-live-sheet.bf-vx .song-line.bf-wl{flex-wrap:wrap!important}
 #bf-live-sheet.bf-vx .song-line>.lyric-text{width:auto!important;min-width:0!important;white-space:pre-wrap!important}
 #bf-live-sheet.bf-vx .bf-vx-b>.song-line:last-child{margin-bottom:0!important}
-#bf-live-sheet.bf-vx .bf-vx-fin{pointer-events:none}
+#bf-live-sheet.bf-vx .bf-vx-fin{pointer-events:none;position:relative}
+#bf-live-sheet.bf-vx .bf-vx-fin::before{content:"· fin ·";position:absolute;left:0;right:0;top:4px;text-align:center;color:rgba(255,255,255,.28);font:700 11px Inter,system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase}
 /* celular: el renglón en curso, con marco neón abajo y pestañas a los lados */
 #bf-live-sheet.bf-vx:not(.vx-ancho) .song-line.vx-past{opacity:.5}
 #bf-live-sheet.bf-vx:not(.vx-ancho) .song-line.vx-on::after{display:none;content:"";position:absolute;inset:-4px -10px;border-radius:14px;pointer-events:none;
@@ -957,6 +958,19 @@ html.bf-pj-lock,html.bf-pj-lock body{overflow:hidden!important}
 #bandflow-root .bfe-vrow .bfe-vn{flex:none;width:28px;height:28px;justify-content:center;padding:0!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:8px!important;background:rgba(255,255,255,.04)!important;color:#e5e7eb;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center}
 #bandflow-root .bfe-vrow .bfe-vn:hover,#bandflow-root .bfe-vrow .bfe-vn.sel{background:color-mix(in srgb,var(--sc) 35%,transparent)!important;border-color:var(--sc)!important}
 #bandflow-root .bfe-namem .otra{grid-column:1/-1;border-left-color:transparent;color:#94a3b8}
+
+/* ===================== EDITOR · INSERTAR Y MOVER RENGLONES ===================== */
+#bandflow-root .bfe-grip{flex:none;width:26px;height:34px;display:flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:transparent;color:#6b7280;cursor:grab;touch-action:none;opacity:.55;transition:opacity .15s,background .15s,color .15s;font-size:13px}
+#bandflow-root .bfe-row:hover .bfe-grip,#bandflow-root .bfe-row:focus-within .bfe-grip{opacity:1}
+#bandflow-root .bfe-grip:hover{background:rgba(255,255,255,.07);color:#e5e7eb}
+#bandflow-root .bfe-add{flex:none;width:30px;height:30px;border-radius:8px;border:0;background:transparent;color:#6b7280;cursor:pointer;font-size:17px;font-weight:700;opacity:.55;transition:opacity .15s,background .15s,color .15s}
+#bandflow-root .bfe-row:hover .bfe-add,#bandflow-root .bfe-row:focus-within .bfe-add{opacity:1}
+#bandflow-root .bfe-add:hover{background:rgba(255,255,255,.07);color:#86efac}
+@media(hover:none){#bandflow-root .bfe-grip,#bandflow-root .bfe-add{opacity:1}}
+#bandflow-root .bfe-row.bfe-arrastra{opacity:.9;z-index:50;position:relative;pointer-events:none;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+#bandflow-root .bfe-row.bfe-arrastra .bfe-grip{cursor:grabbing;color:#fff}
+#bandflow-root .bfe-marca{height:0;border-top:3px solid #60a5fa;border-radius:3px;margin:-2px 0 -1px 32px;box-shadow:0 0 10px #60a5fa;pointer-events:none}
+body.bfe-moviendo,body.bfe-moviendo *{cursor:grabbing!important;user-select:none!important}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
@@ -3595,7 +3609,7 @@ function bfVxMedir(){
   // la primera frase de cada fila no lleva separador
   sh.querySelectorAll('.bf-vx-b').forEach(b=>{let y=null;b.querySelectorAll(':scope>.song-line').forEach(l=>l.classList.remove('vx-ini'));
     b.querySelectorAll(':scope>.song-line').forEach(l=>{const t=l.offsetTop;if(y===null||Math.abs(t-y)>4){l.classList.add('vx-ini');y=t;}});});
-  const f=sh.querySelector('.bf-vx-fin');if(f) f.style.height=Math.max(80,sh.clientHeight-150)+'px';
+  const f=sh.querySelector('.bf-vx-fin');if(f) f.style.height=Math.max(80,Math.round(sh.clientHeight*(sh.classList.contains('vx-ancho')?.6:.42)))+'px';
 }
 function bfSecNavBuild(sheet){
   sheet.classList.add('bf-vx');
@@ -3812,5 +3826,73 @@ document.addEventListener('keydown',e=>{const t=e.target;if(!(t&&t.classList&&t.
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=e.key==='ArrowDown'?(k+1)%bs.length:(k<=0?bs.length-1:k-1);bs.forEach((b,i)=>b.classList.toggle('sel',i===n));}
   else if(e.key==='Enter'&&k>=0){e.preventDefault();bs[k].click();}
 },true);
+
+/* ===================== EDITOR · INSERTAR Y MOVER RENGLONES ===================== */
+(function(){
+  if(typeof bfeLine!=='function') return;
+  const base=bfeLine;
+  bfeLine=function(x,l,li,si){
+    const row=base.apply(this,arguments);
+    if(!row||!row.classList) return row;
+    row.dataset.si=si;row.dataset.li=li;
+    const g=document.createElement('button');g.type='button';g.className='bfe-grip';
+    g.innerHTML='<i class="fa-solid fa-grip-vertical"></i>';g.title='Arrastra para mover el renglón';
+    g.setAttribute('aria-label','Mover el renglón '+(li+1)+' (arrástralo, o usa las flechas ↑ ↓)');
+    g.onpointerdown=e=>bfeArrastrar(e,row,si,li);
+    g.onkeydown=e=>{ if(e.key!=='ArrowUp'&&e.key!=='ArrowDown') return; e.preventDefault();
+      const S=bfeSong.secs,d=e.key==='ArrowUp'?-1:1,n=li+d;
+      if(n<0||n>=x.lines.length) return;
+      [x.lines[li],x.lines[n]]=[x.lines[n],x.lines[li]];bfeSync();bfeRender();
+      const ng=document.querySelector(`.bfe-row[data-si="${si}"][data-li="${n}"] .bfe-grip`);if(ng) ng.focus(); };
+    const a=document.createElement('button');a.type='button';a.className='bfe-add';a.textContent='+';
+    a.title='Agregar un renglón aquí abajo';a.setAttribute('aria-label','Agregar un renglón debajo del renglón '+(li+1));
+    a.onclick=e=>{e.stopPropagation();x.lines.splice(li+1,0,{t:'',c:[]});bfeSync();bfeRender({si,li:li+1,pos:0});};
+    row.insertBefore(g,row.firstChild);
+    const del=row.querySelector('.bfe-del');row.insertBefore(a,del||null);
+    return row;
+  };
+})();
+function bfeScrollPadre(el){for(let n=el.parentElement;n;n=n.parentElement){const o=getComputedStyle(n).overflowY;if((o==='auto'||o==='scroll')&&n.scrollHeight>n.clientHeight) return n;}return document.scrollingElement;}
+function bfeArrastrar(e,row,si,li){
+  if(e.button>0) return;
+  e.preventDefault();
+  const ed=bfe$('bfe');if(!ed) return;
+  const sc=bfeScrollPadre(row),y0=e.clientY,sc0=sc.scrollTop;
+  let destino=null,marca=null,anim=0,yAct=e.clientY,movido=false;
+  const filas=()=>[...ed.querySelectorAll('.bfe-row')].filter(r=>r!==row);
+  const calcular=()=>{
+    const dy=yAct-y0+(sc.scrollTop-sc0);row.style.transform=`translateY(${dy}px)`;
+    let mejor=null;
+    for(const r of filas()){const b=r.getBoundingClientRect(),c=b.top+b.height/2;
+      if(yAct<c){mejor={r,despues:false};break;} mejor={r,despues:true};}
+    if(!mejor) return;
+    destino={si:+mejor.r.dataset.si,li:+mejor.r.dataset.li,despues:mejor.despues};
+    if(!marca){marca=document.createElement('div');marca.className='bfe-marca';}
+    if(mejor.despues) mejor.r.after(marca); else mejor.r.before(marca);
+  };
+  const auto=()=>{
+    const b=sc===document.scrollingElement?{top:0,bottom:innerHeight}:sc.getBoundingClientRect(),m=60;
+    let v=0;if(yAct<b.top+m) v=-Math.ceil((b.top+m-yAct)/6);else if(yAct>b.bottom-m) v=Math.ceil((yAct-(b.bottom-m))/6);
+    if(v){sc.scrollTop+=v;calcular();}
+    anim=requestAnimationFrame(auto);
+  };
+  const mover=ev=>{yAct=ev.clientY;if(!movido&&Math.abs(yAct-y0)<4) return;
+    if(!movido){movido=true;row.classList.add('bfe-arrastra');document.body.classList.add('bfe-moviendo');anim=requestAnimationFrame(auto);}
+    calcular();};
+  const soltar=()=>{
+    removeEventListener('pointermove',mover);removeEventListener('pointerup',soltar);removeEventListener('pointercancel',soltar);
+    cancelAnimationFrame(anim);document.body.classList.remove('bfe-moviendo');
+    row.classList.remove('bfe-arrastra');row.style.transform='';if(marca) marca.remove();
+    if(!movido||!destino) return;
+    const S=bfeSong.secs,src=S[si],linea=src.lines[li];if(!linea) return;
+    let ti=destino.li+(destino.despues?1:0);
+    if(destino.si===si&&ti>li) ti--;
+    if(destino.si===si&&ti===li) return;
+    src.lines.splice(li,1);
+    S[destino.si].lines.splice(ti,0,linea);
+    bfeSync();bfeRender();
+  };
+  addEventListener('pointermove',mover);addEventListener('pointerup',soltar);addEventListener('pointercancel',soltar);
+}
 </script>
 </div>
