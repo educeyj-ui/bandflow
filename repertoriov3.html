@@ -3622,7 +3622,9 @@ function bfVxLineas(lines){
   }
   return h;
 }
+function bfeAcomodar(c){c=String(c||'');const L=c.replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,'').replace(/\r/g,'').split('\n');for(let i=0;i<L.length-1;i++){const n=L[i+1];if(L[i].trim()&&bfeIsChordLine(L[i])&&n.trim()&&!bfeIsChordLine(n)&&!/\[[^\]]+\]/.test(n)) return bfeSerialize(bfeParse(c).song);}return c;}
 function bfLiveSheetHTML(content){
+  content=bfeAcomodar(content);
   const secs=bfVxSeccionesDe(content);
   const has=x=>x.lines.some(l=>l.trim());
   const trim=a=>{let i=0,j=a.length;while(i<j&&!a[i].trim())i++;while(j>i&&!a[j-1].trim())j--;return a.slice(i,j);};
@@ -4077,7 +4079,7 @@ function bfePrevCancion(){
   const id=(document.getElementById('bf-modal-id')||{}).value;
   const base=(id&&bfSongs.find(x=>String(x.id)===String(id)))||{};
   const c1=document.getElementById('bf-palette-c1'),c2=document.getElementById('bf-palette-c2');
-  return Object.assign({},base,{content:(document.getElementById('bf-modal-content')||{}).value||'',color:(document.getElementById('bf-modal-color')||{}).value||base.color});
+  return Object.assign({},base,{content:bfeAcomodar((document.getElementById('bf-modal-content')||{}).value||''),color:(document.getElementById('bf-modal-color')||{}).value||base.color});
 }
 function bfePrevPintar(){
   const m=document.getElementById('bf-modal'),sh=document.getElementById('bfe-prev-sheet'),box=document.getElementById('bfe-prev');
