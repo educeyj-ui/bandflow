@@ -2903,7 +2903,7 @@ function bfeSpaceInst(l){
   l.t=''.padEnd(Math.max(pos-2,0)+1,' ');return l;
 }
 function bfeParse(text){
-  const L=String(text||'').replace(/\r/g,'').replace(/\t/g,'    ').split('\n');
+  const L=String(text||'').replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,'').replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g,' ').replace(/\r/g,'').replace(/\t/g,'    ').split('\n');
   const secs=[];let cur=null;const fmt={over:0,inline:0,plain:0},log=[];
   const push=line=>{if(!cur){cur={name:'',lines:[]};secs.push(cur);}cur.lines.push(line);};
   const newSec=h=>{cur={name:bfeNice(h.name),lines:[]};if(h.rep>1) cur.rep=h.rep;secs.push(cur);};
