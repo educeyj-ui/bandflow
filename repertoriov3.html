@@ -1389,7 +1389,7 @@ let bfCurrentSong=null,bfTransposeSemi=0,bfScrollInterval=null,bfIsScrolling=fal
 let bfLiveFrom='songs',bfSvcSel=[];
 
 /* ---------- SINCRONIZACIÓN (WordPress REST) ---------- */
-const BF_API=location.origin+'/wp-json/bandflow/v1/data';
+const BF_API='https://bandflow.educx.online/api/data';
 const BF_IMG=location.origin+'/wp-json/bandflow/v1/img';
 const BF_KEY='CAMBIA-ESTA-CLAVE';
 let bfKey=BF_KEY;
@@ -1434,7 +1434,7 @@ async function bfPull(){
   try{
     const r=await fetch(BF_API+'?_='+Date.now(),{headers:bfHdr(),cache:'no-store'});
     if(!r.ok){bfStatus('Clave incorrecta');return;}
-    const d=await r.json();
+    let d;try{d=await r.json();}catch(e){bfStatus('Sin conexión');return;}
     if(bfBusy) return;
     const sg=d.songs||[],sv=d.services||[];
     bfDeleted=[...new Set([...bfDeleted,...(d.deleted||[])])];
@@ -2161,7 +2161,7 @@ function bfSaveService(){
   const name=document.getElementById('bf-smodal-name').value.trim()||'Servicio';
   const notes=document.getElementById('bf-smodal-notes').value.trim();
   if(!date) return alert('Elige la fecha del servicio');
-  const sv={id:id||Date.now().toString(),date,name,notes,songIds:[...bfSvcSel]};
+  const sv={id:id||Date.now().toString(),date,name,notes,songIds:[...bfSvcSel],mod:Date.now()};
   if(id){const i=bfServices.findIndex(s=>s.id===id);bfServices[i]=sv;}else bfServices.push(sv);
   bfSaveServices();
   bfCloseServiceModal();
